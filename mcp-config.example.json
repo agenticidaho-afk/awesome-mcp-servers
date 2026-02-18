@@ -1,0 +1,23 @@
+{
+  "mcpServers": {
+    "company-deep-dive": {
+      "command": "node",
+      "args": ["C:\\Users\\danie\\Desktop\\Deep dive agent\\dist\\index.js"],
+      "env": {
+        "EXA_API_KEY": "YOUR_EXA_API_KEY",
+        "PERPLEXITY_API_KEY": "YOUR_PERPLEXITY_API_KEY_IF_USING_PROVIDER_PERPLEXITY"
+      }
+    },
+    "email-drafter": {
+      "command": "node",
+      "args": ["C:\\Users\\danie\\Desktop\\Deep dive agent\\email-drafter\\dist\\index.js"],
+      "env": {
+        "OPENAI_API_KEY": "YOUR_OPENAI_API_KEY"
+      }
+    },
+    "crm-bridge": {
+      "command": "python",
+      "args": ["C:\\Users\\danie\\Desktop\\Deep dive agent\\crm-bridge\\src\\mcp_server.py"]
+    }
+  }
+}

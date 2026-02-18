@@ -1,0 +1,20 @@
+# Pipeline output (drafts)
+out/
+
+# Dependencies and build
+node_modules/
+dist/
+*.db
+.env
+.env.local
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo

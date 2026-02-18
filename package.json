@@ -1,0 +1,28 @@
+{
+  "name": "company-deep-dive-mcp",
+  "version": "0.1.0",
+  "description": "MCP server: Company research triggers (jobs, security news, key contacts) for hyper-personalized outreach",
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "tsx src/index.ts",
+    "test": "node --test --import tsx tests/exa.test.ts tests/pipeline-utils.test.ts tests/copywriter.test.ts",
+    "test:all": "npm test && python -m pytest crm-bridge/tests -v --tb=short",
+    "test:report": "node scripts/run-tests-with-report.js",
+    "test:report:factors": "node scripts/run-tests-with-report.js --factors",
+    "pipeline": "tsx scripts/run-pipeline.ts",
+    "crm-dashboard": "python crm-bridge/scripts/generate_crm_dashboard.py",
+    "crm-http": "python crm-bridge/src/crm_http.py"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.0.0"
+  }
+}

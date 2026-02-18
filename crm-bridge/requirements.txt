@@ -1,0 +1,4 @@
+# Optional: openai (for interactive CRM chat). Python 3.10+ stdlib otherwise.
+openai>=1.0.0
+# Tests
+pytest>=7.0.0

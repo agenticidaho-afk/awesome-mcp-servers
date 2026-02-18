@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CRM — Chat</title>
+  <style>
+    :root { --bg: #0f1419; --surface: #1a2332; --text: #e6edf3; --muted: #8b949e; --accent: #58a6ff; --user-bg: #1f3a5f; --bot-bg: #1e2d3b; }
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 1rem; min-height: 100vh; }
+    h1 { font-size: 1.25rem; margin: 0 0 0.5rem; color: var(--accent); }
+    .sub { font-size: 0.875rem; color: var(--muted); margin-bottom: 1rem; }
+    #messages { background: var(--surface); border-radius: 8px; padding: 1rem; min-height: 200px; max-height: 50vh; overflow-y: auto; margin-bottom: 1rem; }
+    .msg { margin-bottom: 0.75rem; padding: 0.6rem 0.9rem; border-radius: 8px; max-width: 90%; white-space: pre-wrap; word-break: break-word; }
+    .msg.user { margin-left: 0; margin-right: auto; background: var(--user-bg); }
+    .msg.assistant { margin-left: auto; margin-right: 0; background: var(--bot-bg); }
+    .msg .role { font-size: 0.7rem; text-transform: uppercase; color: var(--muted); margin-bottom: 0.25rem; }
+    #inputRow { display: flex; gap: 0.5rem; align-items: flex-end; }
+    #messageInput { flex: 1; min-height: 60px; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--muted); background: var(--surface); color: var(--text); font: inherit; resize: vertical; }
+    #sendBtn { padding: 0.5rem 1rem; border-radius: 6px; border: none; background: var(--accent); color: var(--bg); font-weight: 600; cursor: pointer; }
+    #sendBtn:disabled { opacity: 0.5; cursor: not-allowed; }
+    #status { font-size: 0.8rem; color: var(--muted); margin-top: 0.5rem; }
+    section.log-lead { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--surface); }
+    section.log-lead h2 { font-size: 1rem; margin-bottom: 0.5rem; }
+    .form-row { margin-bottom: 0.5rem; }
+    .form-row label { display: inline-block; width: 100px; color: var(--muted); }
+    .form-row input, .form-row select { padding: 0.35rem; border-radius: 4px; border: 1px solid var(--muted); background: var(--surface); color: var(--text); width: 220px; }
+    #logLeadBtn { margin-top: 0.5rem; padding: 0.4rem 0.8rem; border-radius: 6px; border: none; background: var(--accent); color: var(--bg); cursor: pointer; }
+    #logLeadStatus { font-size: 0.8rem; margin-top: 0.5rem; }
+    .nav { margin-bottom: 1rem; font-size: 0.9rem; }
+    .nav a { color: var(--accent); text-decoration: none; }
+    .nav a:hover { text-decoration: underline; }
+    .nav-sep { color: var(--muted); margin: 0 0.5rem; }
+    .api-hint { font-size: 0.75rem; color: var(--muted); margin-top: 0.25rem; }
+  </style>
+</head>
+<body>
+  <nav class="nav"><a href="/chat">Chat</a><span class="nav-sep">|</span><a href="/dashboard">Dashboard</a></nav>
+  <h1>CRM Chat</h1>
+  <p class="sub">Ask about lead trends, pain points, and what to do next. Data is live from your CRM.</p>
+  <p class="api-hint">To get AI replies: set OPENAI_API_KEY or OPENROUTER_API_KEY in the terminal before starting the server, then restart.</p>
+  <div id="messages"></div>
+  <div id="inputRow">
+    <textarea id="messageInput" placeholder="e.g. What are the top pain points this week? What should I focus on?" rows="2"></textarea>
+    <button id="sendBtn" type="button">Send</button>
+  </div>
+  <p id="status"></p>
+
+  <section class="log-lead">
+    <h2>Log a lead</h2>
+    <div class="form-row"><label>Company</label><input id="logCompany" type="text" required /></div>
+    <div class="form-row"><label>Response type</label>
+      <select id="logResponseType">
+        <option value="Request for Demo">Request for Demo</option>
+        <option value="Price Objection">Price Objection</option>
+        <option value="Security Concern">Security Concern</option>
+        <option value="Not Interested">Not Interested</option>
+        <option value="Other">Other</option>
+      </select>
+    </div>
+    <div class="form-row"><label>Notes</label><input id="logNotes" type="text" placeholder="optional" /></div>
+    <button id="logLeadBtn" type="button">Log lead</button>
+    <p id="logLeadStatus"></p>
+  </section>
+
+  <script>
+    const messagesEl = document.getElementById('messages');
+    const inputEl = document.getElementById('messageInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const statusEl = document.getElementById('status');
+
+    function addMessage(role, content) {
+      const div = document.createElement('div');
+      div.className = 'msg ' + role;
+      div.innerHTML = '<span class="role">' + (role === 'user' ? 'You' : 'CRM') + '</span><br>' + escapeHtml(content);
+      messagesEl.appendChild(div);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+    function escapeHtml(s) {
+      const n = document.createElement('div');
+      n.textContent = s;
+      return n.innerHTML;
+    }
+    function getHistory() {
+      const msgs = messagesEl.querySelectorAll('.msg');
+      const out = [];
+      for (const m of msgs) {
+        const role = m.classList.contains('user') ? 'user' : 'assistant';
+        const content = m.childNodes[2] ? m.childNodes[2].textContent : '';
+        out.push({ role, content });
+      }
+      return out;
+    }
+    function setStatus(txt) { statusEl.textContent = txt; }
+    sendBtn.addEventListener('click', async () => {
+      const message = inputEl.value.trim();
+      if (!message) return;
+      addMessage('user', message);
+      inputEl.value = '';
+      sendBtn.disabled = true;
+      setStatus('Thinking…');
+      const history = getHistory().slice(0, -1);
+      try {
+        const res = await fetch('/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message, history, days: 7 })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          addMessage('assistant', data.error || 'Request failed.');
+          setStatus('');
+          return;
+        }
+        addMessage('assistant', data.reply || 'No reply.');
+        setStatus('');
+      } catch (e) {
+        addMessage('assistant', 'Network error: ' + e.message);
+        setStatus('');
+      }
+      sendBtn.disabled = false;
+    });
+    inputEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendBtn.click(); } });
+
+    document.getElementById('logLeadBtn').addEventListener('click', async () => {
+      const company = document.getElementById('logCompany').value.trim();
+      const response_type = document.getElementById('logResponseType').value;
+      const notes = document.getElementById('logNotes').value.trim() || undefined;
+      const st = document.getElementById('logLeadStatus');
+      if (!company) { st.textContent = 'Company is required.'; st.style.color = '#f85149'; return; }
+      st.textContent = 'Sending…';
+      st.style.color = '';
+      try {
+        const res = await fetch('/lead', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ company, response_type, notes })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          st.textContent = 'Logged: ' + company + ' — ' + response_type;
+          st.style.color = '#3fb950';
+          document.getElementById('logCompany').value = '';
+          document.getElementById('logNotes').value = '';
+        } else {
+          st.textContent = data.error || 'Failed to log lead.';
+          st.style.color = '#f85149';
+        }
+      } catch (e) {
+        st.textContent = 'Network error: ' + e.message;
+        st.style.color = '#f85149';
+      }
+    });
+  </script>
+</body>
+</html>

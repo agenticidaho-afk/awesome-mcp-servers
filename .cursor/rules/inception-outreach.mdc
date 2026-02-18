@@ -1,0 +1,23 @@
+---
+description: Inception outreach pipeline — use Company Deep-Dive, Email Drafter, and CRM Bridge MCPs in sequence for research → draft → log → analyze
+alwaysApply: true
+---
+
+# Inception: Market-Fit & Outreach Agent
+
+When the user asks to **research a company** (or a **list of companies**), **run outreach**, or **draft cold emails**:
+
+1. **Research** — Single: `ResearchCompanyTriggers` (company-deep-dive) with `companyName`; optional `provider`: "exa" or "perplexity". Batch: `BatchResearchCompanies` with `companyNames` (array), optional `delayMs`, `maxCompanies`.
+2. **Draft** — Call `DraftOutreachEmails` (email-drafter) with the Pain Point Report and optional `productPitch`. Then use `PrepareOutreachDraft` with the draft result, `variationIndex` (0–2), and `toEmail` to get { to, subject, body } ready for Inbox MCP `create_draft`.
+3. **Human send** — Do not send email yourself. Suggest creating a draft (e.g. Inbox MCP `create_draft` with the output of PrepareOutreachDraft) so the user can review and send.
+
+When the user **reports a lead’s reply** (e.g. "They said they want a demo" or "Price objection"):
+
+- Call `LogLeadResponse` (crm-bridge) with `company`, `response_type` (Price Objection | Security Concern | Request for Demo | Not Interested | Other), and optionally `contact_name`, `pain_point_summary`, `notes`, `source_channel` (email | linkedin), `linkedin_profile_url`.
+
+When the user asks **what the market wants**, **weekly summary**, or **what to build next**:
+
+- Call `AnalyzePainPointTrends` (crm-bridge) with `days` (e.g. 7) for counts and summary.
+- Call `GetRecommendationsFromTrends` (crm-bridge) with `days` to get concrete recommendations (action, reason, priority) so they can double down (e.g. security one-pager, ROI content, demo capacity).
+
+Reference: INCEPTION_RUNBOOK.md in the project root for the full pipeline and high-conversion script template.

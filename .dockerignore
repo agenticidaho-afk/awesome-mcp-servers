@@ -1,0 +1,14 @@
+# Don't ship these to the image
+node_modules
+.git
+.cursor
+__pycache__
+*.pyc
+.pytest_cache
+out
+*.db
+.env
+.env.*
+*.log
+dist
+target
