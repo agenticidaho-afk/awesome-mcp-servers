@@ -103,7 +103,8 @@ class CRMHandler(BaseHTTPRequestHandler):
         raw_path = urlparse(self.path).path or "/"
         path = raw_path.rstrip("/") or "/"
         path_lower = path.lower()
-        if path not in ("/health", "/dashboard") and not self._auth():
+        # Allow GET /, /chat, /health, /dashboard without auth so the chat UI loads in the browser
+        if path not in ("/health", "/dashboard", "/", "/chat") and not self._auth():
             self._err("Unauthorized", 401)
             return
         qs = parse_qs(urlparse(self.path).query)
@@ -329,11 +330,12 @@ class CRMHandler(BaseHTTPRequestHandler):
 def main():
     # Bind to 0.0.0.0 so cloud hosts (Railway, Render) can reach the server
     server = HTTPServer(("0.0.0.0", PORT), CRMHandler)
-    print(f"CRM HTTP API on 0.0.0.0:{PORT} (CORS enabled)", flush=True)
+    print(f"CRM listening on 0.0.0.0:{PORT} (CORS enabled)", flush=True)
     if _CHAT_HTML:
-        print(f"Chat UI: loaded. Open /chat for UI.", flush=True)
+        print("Chat UI: loaded at /chat", flush=True)
     else:
-        print(f"Chat UI: not found (chat.html missing).", flush=True)
+        print("Chat UI: not found", flush=True)
+    print("Ready. Health check: GET /health", flush=True)
     server.serve_forever()
 
 
